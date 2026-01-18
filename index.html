@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice System - Kiss Peangki Huy</title>
+    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Moul&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+
+    <div class="no-print nav-bar">
+        <button class="nav-btn active" onclick="showSection('product-manager')">1. Product Database (ឃ្លាំងទំនិញ)</button>
+        <button class="nav-btn" onclick="showSection('invoice-generator')">2. Create Invoice (បង្កើតវិក្កយបត្រ)</button>
+        <button class="nav-btn" onclick="showSection('invoice-history')">3. Invoice History (ប្រវត្តិវិក្កយបត្រ)</button>
+    </div>
+
+    <div id="product-manager" class="container">
+        <h2>Product Management (គ្រប់គ្រងទំនិញ)</h2>
+        <div class="input-group">
+            <input type="hidden" id="editIndex">
+            <div class="db-inputs">
+                <input type="text" id="dbProdName" placeholder="Product Name (ឈ្មោះទំនិញ)">
+                <input type="number" id="dbProdCase" placeholder="Ref Cases (កេស)">
+                <input type="number" id="dbProdPrice" placeholder="Unit Price ($)">
+            </div>
+            <div class="db-actions">
+                <button onclick="saveProductToDB()" class="btn-primary">Save Product</button>
+                <button onclick="clearDbInputs()" class="btn-secondary">Cancel</button>
+            </div>
+        </div>
+
+        <table class="db-table">
+            <thead>
+                <tr>
+                    <th>Date Added</th>
+                    <th>Product Name</th>
+                    <th>Ref Cases</th>
+                    <th>Price ($)</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="dbList"></tbody>
+        </table>
+    </div>
+
+    <div id="invoice-generator" class="container hidden">
+        <div class="no-print control-panel">
+            <h3>Customer & Product Entry</h3>
+            <div class="input-group">
+                <input type="text" id="customerName" placeholder="Customer Name (អតិថិជន)">
+                <input type="date" id="invoiceDate">
+            </div>
+            <div class="input-group">
+                <input type="text" id="prodName" list="productSuggestions" placeholder="Search Product..." onchange="autoFillPrice()">
+                <datalist id="productSuggestions"></datalist>
+                <input type="number" id="prodCase" placeholder="Cases (កេស)">
+                <input type="number" id="prodBottle" placeholder="Bottles (ដប)">
+                <input type="number" id="prodPrice" placeholder="Price ($)">
+                <button onclick="addToInvoice()" class="btn-primary">Add Item</button>
+            </div>
+            <div class="actions">
+                <button onclick="generatePDF()" class="btn-save">Download PDF</button>
+                <button onclick="saveInvoiceRecord()" class="btn-record">Save Record to History</button>
+                <button onclick="clearCurrentInvoice()" class="btn-secondary">Clear All</button>
+            </div>
+        </div>
+
+        <div id="invoice-element" class="invoice-paper">
+            <div class="header">
+                <div class="brand-title">The Kiss ស្រាប់ធម្មជាតិ</div>
+                <div class="sub-title">Peangki Huy</div>
+                <div class="contact-info">Tel: 017 72 43 43 / 096 42 41 130</div>
+                <div class="sub-title-small">មានបោះដុំគ្រឿងក្រអូប ONLINE ល្បីៗគ្រប់មុខ</div>
+            </div>
+            <div class="invoice-title">
+                <h1>វិក្កយបត្រ <br> <span style="font-size: 16px;">INVOICE</span></h1>
+            </div>
+            <div class="customer-info">
+                <div>អតិថិជន / Customer: <span id="displayCustomer">.........................</span></div>
+                <div>កាលបរិច្ឆេទ / Date: <span id="displayDate">.........................</span></div>
+            </div>
+            <table class="invoice-table">
+                <thead>
+                    <tr>
+                        <th>ល.រ<br>No</th>
+                        <th>រាយមុខទំនិញ<br>Description</th>
+                        <th>ចំនួនកេស<br>Cases</th>
+                        <th>ចំនួនដប<br>Bottles</th>
+                        <th>តម្លៃរាយ<br>Unit Price</th>
+                        <th>តម្លៃសរុប<br>Total</th>
+                    </tr>
+                </thead>
+                <tbody id="invoiceItems"></tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="5" style="text-align: right; font-weight: bold;">សរុបរួម / TOTAL:</td>
+                        <td id="grandTotal">$0.00</td>
+                    </tr>
+                </tfoot>
+            </table>
+            <div class="footer-signatures">
+                <div class="sig-box"><p>អតិថិជន / The Customer</p><div class="signature-line"></div></div>
+                <div class="sig-box"><p>អ្នកលក់ / The Seller</p><div class="signature-line"></div><p>Peangki Huy</p></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="invoice-history" class="container hidden">
+        <h2>Invoice History (ប្រវត្តិលក់)</h2>
+        <table class="db-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Customer Name</th>
+                    <th>Total</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="historyList"></tbody>
+        </table>
+    </div>
+
+    <div id="historyModal" class="modal no-print">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h2 id="modalTitle">Details</h2>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
